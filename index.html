@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <title>বন্ধু Ludo — Online</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon">🎲</span><div><b>বন্ধু Ludo</b><small>PLAY TOGETHER</small></div></div>
+    <span id="connection" class="connection">কানেক্ট হচ্ছে…</span>
+  </header>
+
+  <main class="wrap">
+    <section id="lobby" class="panel lobby">
+      <div class="hero">
+        <div class="eyebrow">ONLINE MULTIPLAYER</div>
+        <h1>বন্ধুদের সঙ্গে<br><span>লুডু খেলো!</span></h1>
+        <p>রুম তৈরি করো, PIN শেয়ার করো, আর একসঙ্গে খেলো।</p>
+        <div class="hero-dice">🎲</div>
+      </div>
+      <div class="lobby-grid">
+        <div class="form-card">
+          <h2>নতুন রুম তৈরি</h2>
+          <label for="playerName">তোমার নাম</label>
+          <input id="playerName" maxlength="18" placeholder="নাম লিখো">
+          <label for="maxPlayers">কতজন খেলবে?</label>
+          <select id="maxPlayers"><option value="2">২ জন</option><option value="4" selected>৪ জন</option></select>
+          <button id="createRoom" class="primary">রুম তৈরি করো</button>
+        </div>
+        <div class="form-card join-card">
+          <h2>PIN দিয়ে যোগ দাও</h2>
+          <label for="joinName">তোমার নাম</label>
+          <input id="joinName" maxlength="18" placeholder="নাম লিখো">
+          <label for="roomPin">৬ সংখ্যার PIN</label>
+          <input id="roomPin" inputmode="numeric" maxlength="6" placeholder="যেমন 482915">
+          <button id="joinRoom" class="secondary">রুমে প্রবেশ করো</button>
+        </div>
+      </div>
+      <p id="lobbyStatus" class="status" aria-live="polite"></p>
+    </section>
+
+    <section id="game" class="game-layout hidden">
+      <div class="game-main">
+        <div class="roombar panel">
+          <div><small>ROOM PIN</small><strong id="roomCode">------</strong></div>
+          <button id="copyPin" class="copy-btn">PIN কপি</button>
+          <span id="roomState" class="room-state">অপেক্ষা করছে</span>
+          <button id="leaveRoom" class="leave-btn">বের হও</button>
+        </div>
+        <div class="board-panel panel">
+          <div class="players-strip" id="playersStrip"></div>
+          <canvas id="board" width="720" height="720" aria-label="লুডু বোর্ড"></canvas>
+          <div class="controls">
+            <div class="turn-info"><span id="turnDot" class="turn-dot"></span><div><small>এখন চাল</small><b id="turnText">রুমে অপেক্ষা করছে</b></div></div>
+            <div class="dice-area"><div id="dice" class="dice">–</div><button id="rollDice" class="primary roll-btn" disabled>ডাইস ফেলো</button></div>
+          </div>
+          <p id="gameStatus" class="status"></p>
+          <div class="host-controls"><button id="startGame" class="primary" disabled>গেম শুরু করো</button><button id="newGame" class="secondary hidden">আবার খেলো</button></div>
+        </div>
+      </div>
+
+      <aside class="chat-panel panel">
+        <div class="chat-head"><div><h2>লাইভ চ্যাট</h2><small>রুমের সবাই মেসেজ দেখতে পাবে</small></div><span class="live-dot">● LIVE</span></div>
+        <div id="chatMessages" class="chat-messages"><div class="chat-empty">এখানে সবার মেসেজ দেখা যাবে 👋</div></div>
+        <form id="chatForm" class="chat-form">
+          <input id="chatInput" maxlength="250" placeholder="মেসেজ লিখো…" autocomplete="off">
+          <button type="submit" aria-label="পাঠাও">➤</button>
+        </form>
+      </aside>
+    </section>
+    <footer>বন্ধু Ludo · খেলো আনন্দে, বন্ধুত্ব থাকুক অটুট 💙</footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
