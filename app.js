@@ -3,15 +3,16 @@ import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gsta
 import { getDatabase, ref, set, get, update, onValue, push, runTransaction, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 // Firebase Web App configuration for project: ludo-267eb
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "AIzaSyAXdwwYL4ImOAAwAG5b4UKSb4mkgSJ6Tc",
-  authDomain: "ludo-267eb.firebaseapp.com",
-  databaseURL: "https://ludo-267eb-default-rtdb.firebaseio.com",
-  projectId: "ludo-267eb",
-  storageBucket: "ludo-267eb.firebasestorage.app",
-  messagingSenderId: "505605287490",
-  appId: "1:505605287490:web:9e89634ae10229ceb807db",
-  measurementId: "G-YCZN0RGX4E"
+  apiKey: "AIzaSyAvtcFCNX6ybqNAXfgnXdba8zbpgPYaPdQ",
+  authDomain: "lodo-98486.firebaseapp.com",
+  projectId: "lodo-98486",
+  storageBucket: "lodo-98486.firebasestorage.app",
+  messagingSenderId: "380303143",
+  appId: "1:380303143:web:e2e819ff8e12b73769db02",
+  measurementId: "G-3E628MLKCV"
 };
 
 const app = initializeApp(firebaseConfig);
