@@ -406,91 +406,187 @@ function exitRoomUI(msg) {
 canvas = $("board");
 ctx = canvas.getContext("2d");
 
-function cellCenter(r, c) {
-  return { x: c * CELL + CELL / 2, y: r * CELL + CELL / 2 };
+const BOARD_COLORS = {
+  red: "#e5484d",
+  green: "#2f9e66",
+  blue: "#3b82f6",
+  yellow: "#eab308"
+};
+
+const START_CELLS = [
+  { r: 6, c: 1, color: BOARD_COLORS.red },
+  { r: 1, c: 8, color: BOARD_COLORS.green },
+  { r: 8, c: 13, color: BOARD_COLORS.blue },
+  { r: 13, c: 6, color: BOARD_COLORS.yellow }
+];
+
+const SAFE_CELLS = [
+  [6, 1], [2, 6], [1, 8], [6, 12],
+  [8, 13], [12, 8], [13, 6], [8, 2]
+];
+
+const TRACK_COORDS = [
+  [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
+  [1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
+  [8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],
+  [13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]
+];
+
+const HOME_PATHS = [
+  [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
+  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
+  [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
+  [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]
+];
+
+const YARD_BASES = [
+  { r: 0, c: 0, color: BOARD_COLORS.red },
+  { r: 0, c: 9, color: BOARD_COLORS.green },
+  { r: 9, c: 9, color: BOARD_COLORS.blue },
+  { r: 9, c: 0, color: BOARD_COLORS.yellow }
+];
+
+const TILE = 720 / 15;
+
+function tileCenter(r, c) {
+  return { x: c * TILE + TILE / 2, y: r * TILE + TILE / 2 };
+}
+
+function drawStar(cx, cy, outerR, innerR, fill) {
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rad = i % 2 === 0 ? outerR : innerR;
+    const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+    const x = cx + Math.cos(ang) * rad;
+    const y = cy + Math.sin(ang) * rad;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.restore();
 }
 
 function tokenCoord(seat, idx, pos) {
   if (pos === -1) {
-    const yc = YARD_CENTERS[seat], off = YARD_SLOTS[idx];
-    return { x: yc.x + off[0], y: yc.y + off[1] };
+    const base = YARD_BASES[seat];
+    const slots = [[1.8, 1.8], [4.2, 1.8], [1.8, 4.2], [4.2, 4.2]];
+    const [sc, sr] = slots[idx];
+    return tileCenter(base.r + sr, base.c + sc);
   }
   if (pos < 52) {
-    const [r, c] = OUTER_PATH[(START[seat] + pos) % 52];
-    return cellCenter(r, c);
+    const [r, c] = TRACK_COORDS[(START[seat] + pos) % 52];
+    return tileCenter(r, c);
   }
   if (pos < FINISH) {
-    const [r, c] = HOME_LANES[seat][pos - 52];
-    return cellCenter(r, c);
+    const [r, c] = HOME_PATHS[seat][pos - 52];
+    return tileCenter(r, c);
   }
-  const homeOffsets = [[-22, 0], [0, -22], [22, 0], [0, 22]];
-  const off = homeOffsets[seat] || [0, 0];
-  return { x: 360 + off[0], y: 360 + off[1] };
+  const finishOffsets = [[-18, 0], [0, -18], [18, 0], [0, 18]];
+  const [dx, dy] = finishOffsets[seat] || [0, 0];
+  return { x: 360 + dx, y: 360 + dy };
 }
 
 function drawBoard() {
   if (!ctx) return;
   ctx.clearRect(0, 0, 720, 720);
-  ctx.fillStyle = "#f4f6f9";
+  ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, 720, 720);
 
-  const laneColor = { 2: COLORS[1], 3: COLORS[0], 4: COLORS[3], 5: COLORS[2] };
+  // ১৫x১৫ সব ঘরের গ্রিড
   for (let r = 0; r < 15; r++) {
     for (let c = 0; c < 15; c++) {
-      const v = BOARD_GRID[r][c];
-      if (!v) continue;
-      ctx.fillStyle = laneColor[v] || "#ffffff";
-      ctx.fillRect(c * CELL, r * CELL, CELL, CELL);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
       ctx.strokeStyle = "#cbd5e1";
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(c * CELL, r * CELL, CELL, CELL);
+      ctx.strokeRect(c * TILE, r * TILE, TILE, TILE);
     }
   }
 
-  SAFE.forEach(i => {
-    const [r, c] = OUTER_PATH[i];
-    const pt = cellCenter(r, c);
-    ctx.fillStyle = "#d9ecea";
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, CELL * 0.28, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  const yardCoords = [[0, 0], [0, 9], [9, 9], [9, 0]];
-  yardCoords.forEach(([r, c], seat) => {
-    ctx.fillStyle = COLORS[seat];
-    ctx.fillRect(c * CELL, r * CELL, CELL * 6, CELL * 6);
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.roundRect(c * CELL + CELL * 1.1, r * CELL + CELL * 1.1, CELL * 3.8, CELL * 3.8, 18);
-    ctx.fill();
-    const yc = YARD_CENTERS[seat];
-    YARD_SLOTS.forEach(([dx, dy]) => {
-      ctx.fillStyle = COLORS[seat];
-      ctx.globalAlpha = 0.22;
-      ctx.beginPath();
-      ctx.arc(yc.x + dx, yc.y + dy, 22, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
+  // হোম-লেন রঙিন ঘরগুলো
+  HOME_PATHS.forEach((lane, seat) => {
+    const color = YARD_BASES[seat].color;
+    lane.forEach(([r, c]) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(c * TILE, r * TILE, TILE, TILE);
     });
   });
 
-  const mid = { x: 360, y: 360 };
-  const corners = [[CELL * 6, CELL * 6], [CELL * 9, CELL * 6], [CELL * 9, CELL * 9], [CELL * 6, CELL * 9]];
-  for (let i = 0; i < 4; i++) {
-    const a = corners[i], b = corners[(i + 1) % 4];
-    ctx.fillStyle = COLORS[i];
+  // শুরুর রঙিন ঘরগুলো
+  START_CELLS.forEach(({ r, c, color }) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(c * TILE, r * TILE, TILE, TILE);
+  });
+
+  // সেফ স্টার ঘরগুলো
+  SAFE_CELLS.forEach(([r, c]) => {
+    const pt = tileCenter(r, c);
+    drawStar(pt.x, pt.y, TILE * 0.34, TILE * 0.15, "rgba(15, 23, 42, 0.25)");
+  });
+
+  // ৪ কোণার ৬x৬ হোম ইয়ার্ড
+  YARD_BASES.forEach(({ r, c, color }) => {
+    const x = c * TILE, y = r * TILE, size = TILE * 6;
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, size, size);
+
+    ctx.fillStyle = "#ffffff";
     ctx.beginPath();
-    ctx.moveTo(mid.x, mid.y);
-    ctx.lineTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
+    ctx.roundRect(x + TILE * 0.9, y + TILE * 0.9, size - TILE * 1.8, size - TILE * 1.8, 16);
+    ctx.fill();
+
+    const slots = [[1.8, 1.8], [4.2, 1.8], [1.8, 4.2], [4.2, 4.2]];
+    slots.forEach(([sc, sr]) => {
+      const pt = tileCenter(r + sr, c + sc);
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.18;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, TILE * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+  });
+
+  // মাঝের ৩x৩ হোম সেন্টার (৪ রঙের ত্রিভুজ)
+  const midX = 360, midY = 360;
+  const x0 = TILE * 6, x1 = TILE * 9, y0 = TILE * 6, y1 = TILE * 9;
+  const tris = [
+    { pts: [[x0, y0], [x0, y1], [midX, midY]], color: BOARD_COLORS.red },
+    { pts: [[x0, y0], [x1, y0], [midX, midY]], color: BOARD_COLORS.green },
+    { pts: [[x1, y0], [x1, y1], [midX, midY]], color: BOARD_COLORS.blue },
+    { pts: [[x0, y1], [x1, y1], [midX, midY]], color: BOARD_COLORS.yellow }
+  ];
+  tris.forEach(({ pts, color }) => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    ctx.lineTo(pts[1][0], pts[1][1]);
+    ctx.lineTo(pts[2][0], pts[2][1]);
     ctx.closePath();
+    ctx.fillStyle = color;
     ctx.fill();
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
     ctx.stroke();
-  }
+  });
 
+  // বাইরের বর্ডার
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 1.5, 717, 717);
+
+  // গুটিগুলো আঁকা (একই ঘরে থাকলে অফসেট)
   tokenHitAreas = [];
   const groups = new Map();
   const ps = players(), g = roomData?.game || {};
@@ -504,7 +600,7 @@ function drawBoard() {
     });
   });
 
-  const spread = [[-11, -11], [11, -11], [-11, 11], [11, 11]];
+  const spread = [[-10, -10], [10, -10], [-10, 10], [10, 10]];
   const mySeat = myPlayer()?.seat;
   const canPickMine = Boolean(g.started && !g.winner && g.rolled && g.dice && mySeat === g.currentTurn);
 
@@ -512,21 +608,24 @@ function drawBoard() {
     items.forEach((item, i) => {
       const off = items.length > 1 ? spread[i % spread.length] : [0, 0];
       const x = item.pt.x + off[0], y = item.pt.y + off[1];
-      const r = items.length > 1 ? 13 : 16;
+      const r = items.length > 1 ? 12 : 15;
       const movable = canPickMine && item.p.uid === uid && canMoveToken(item.pos, g.dice);
+      const color = YARD_BASES[item.p.color]?.color || COLORS[item.p.color];
 
-      ctx.fillStyle = COLORS[item.p.color];
-      ctx.strokeStyle = movable ? "#0f172a" : "#ffffff";
-      ctx.lineWidth = movable ? 4 : 3;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
       ctx.fill();
+      ctx.lineWidth = movable ? 4 : 3;
+      ctx.strokeStyle = movable ? "#0f172a" : "#ffffff";
       ctx.stroke();
 
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 12px Inter";
       ctx.textAlign = "center";
-      ctx.fillText(String(item.idx + 1), x, y + 4);
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(item.idx + 1), x, y + 0.5);
+
       tokenHitAreas.push({ x, y, r: r + 7, uid: item.p.uid, index: item.idx });
     });
   });
@@ -534,4 +633,8 @@ function drawBoard() {
 
 canvas.addEventListener("click", e => {
   const rect = canvas.getBoundingClientRect();
-  const scaleX = 720 / rect.wid
+  const scaleX = 720 / rect.width, scaleY = 720 / rect.height;
+  const x = (e.clientX - rect.left) * scaleX, y = (e.clientY - rect.top) * scaleY;
+  const hit = tokenHitAreas.slice().reverse().find(t => Math.hypot(t.x - x, t.y - y) < t.r && t.uid === uid);
+  if (hit) moveToken(hit.index);
+});
